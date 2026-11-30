@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12171f">
+<meta name="description" content="The Fight of Tanks - a fast top-down tank battle game for desktop and mobile browsers.">
+<title>The Fight of Tanks</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-controls="joystick">
+<div id="app">
+  <div id="game-wrap">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-battle HUD -->
+    <div id="hud" class="hidden">
+      <div id="hud-left">
+        <div class="hud-score"><span class="lbl">SCORE</span> <b id="hud-score">0</b></div>
+        <div class="hud-sub"><span id="hud-objective">Destroy tanks 0/0</span></div>
+        <div class="hud-hp"><div id="hud-hp-fill"></div><span id="hud-hp-text">100</span></div>
+        <div id="hud-combo" class="hud-combo hidden">COMBO x2</div>
+        <div id="hud-buffs"></div>
+      </div>
+      <div id="hud-center">
+        <div class="timer"><svg viewBox="0 0 44 44" width="52" height="52"><circle cx="22" cy="22" r="19" class="ring-bg"/><circle id="hud-ring" cx="22" cy="22" r="19" class="ring" transform="rotate(-90 22 22)"/></svg><span id="hud-time">0</span></div>
+        <div id="boss-bar" class="hidden"><div class="boss-name" id="boss-name">Giant Tank</div><div class="boss-track"><div id="boss-fill"></div><span id="boss-text">2000/2000</span></div></div>
+      </div>
+      <div id="hud-right">
+        <button id="btn-hud-fs" class="icon-btn hidden" aria-label="Toggle fullscreen"></button>
+        <button id="btn-pause" class="icon-btn" aria-label="Pause"></button>
+      </div>
+    </div>
+
+    <!-- Touch controls -->
+    <div id="touch-ui">
+      <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
+      <div id="dpad">
+        <button data-dir="up" aria-label="Move up">&#9650;</button>
+        <button data-dir="left" aria-label="Move left">&#9664;</button>
+        <button data-dir="right" aria-label="Move right">&#9654;</button>
+        <button data-dir="down" aria-label="Move down">&#9660;</button>
+      </div>
+      <button id="btn-fire" aria-label="Fire"><span id="fire-knob"></span><span class="fire-label">FIRE</span></button>
+    </div>
+
+    <div id="damage-flash"></div>
+    <div id="countdown"></div>
+  </div>
+
+  <!-- Screens -->
+  <div id="screens">
+    <section class="screen" id="screen-loading">
+      <div class="center-col">
+        <h1 class="logo">THE FIGHT<br>OF TANKS</h1>
+        <div class="load-bar"><div id="load-fill"></div></div>
+        <p id="load-text">Loading assets...</p>
+        <p id="load-tip" class="muted"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-login">
+      <div class="center-col panel">
+        <h1 class="logo">THE FIGHT<br>OF TANKS</h1>
+        <p class="muted">Enter your commander name to begin. Your progress is saved on this device.</p>
+        <form id="login-form" autocomplete="off">
+          <label for="name-input" class="field-label">Commander name</label>
+          <input id="name-input" type="text" maxlength="16" placeholder="e.g. Iron Wolf" autocapitalize="words" spellcheck="false">
+          <div id="login-error" class="error" role="alert"></div>
+          <button type="submit" class="btn primary big" id="btn-login">Enter Battlefield</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-menu">
+      <div class="topbar">
+        <div class="profile">
+          <div class="shield"><span id="pf-level">1</span></div>
+          <div class="pf-info"><div id="pf-name" class="pf-name">Commander</div>
+            <div class="exp-bar"><div id="pf-exp-fill"></div><span id="pf-exp-text">0/10</span></div></div>
+        </div>
+        <div class="resources">
+          <div class="res" title="Energy (+1 every 30 seconds)"><span class="ico" data-ico="energy"></span><b id="res-energy">60/60</b><small id="res-energy-timer"></small></div>
+          <div class="res" title="Gems"><span class="ico" data-ico="gem"></span><b id="res-gem">0</b></div>
+          <div class="res" title="Gold"><span class="ico" data-ico="gold"></span><b id="res-gold">0</b></div>
+        </div>
+        <div class="top-actions">
+          <button id="btn-menu-fs" class="icon-btn hidden" aria-label="Toggle fullscreen"></button>
+          <button id="btn-settings" class="icon-btn" aria-label="Settings"></button>
+        </div>
+      </div>
+      <div class="side-menu">
+        <button class="side-btn" id="btn-rank"><span class="ico" data-ico="trophy"></span><span>Rank</span></button>
+        <button class="side-btn" id="btn-missions"><span class="ico" data-ico="scroll"></span><span>Missions</span><i class="dot hidden" id="dot-missions"></i></button>
+        <button class="side-btn" id="btn-garage"><span class="ico" data-ico="wrench"></span><span>Garage</span></button>
+        <button class="side-btn" id="btn-help"><span class="ico" data-ico="help"></span><span>How to Play</span></button>
+      </div>
+      <div class="menu-title">THE FIGHT OF TANKS</div>
+      <button class="btn start" id="btn-start"><span>Start</span></button>
+    </section>
+
+    <section class="screen" id="screen-levels">
+      <div class="screen-head">
+        <button class="btn ghost" id="btn-levels-back">&larr; Back</button>
+        <h2>Select Mission</h2>
+        <div class="res small"><span class="ico" data-ico="energy"></span><b id="lv-energy">0/60</b></div>
+      </div>
+      <div id="level-list" class="level-list"></div>
+      <div class="screen-foot">
+        <div id="level-info" class="muted"></div>
+        <button class="btn primary big" id="btn-deploy">Deploy</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-pause">
+      <div class="center-col panel">
+        <h2>Paused</h2>
+        <button class="btn primary big" id="btn-resume">Resume</button>
+        <button class="btn" id="btn-restart">Restart Battle</button>
+        <button class="btn" id="btn-pause-settings">Settings</button>
+        <button class="btn danger" id="btn-quit">Quit to Menu</button>
+        <p class="muted small">Esc / P to pause &middot; M to mute</p>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-result">
+      <div class="center-col panel result">
+        <h2 id="res-title">Victory</h2>
+        <div id="res-sub" class="muted"></div>
+        <div id="res-score" class="big-score">0</div>
+        <table class="breakdown" id="res-table"></table>
+        <div id="res-rewards" class="rewards"></div>
+        <div id="res-notes" class="notes"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-next">Next Mission</button>
+          <button class="btn" id="btn-retry">Retry</button>
+          <button class="btn ghost" id="btn-res-menu">Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-head"><h3 id="modal-title"></h3><button class="icon-btn small" id="modal-close" aria-label="Close">&times;</button></div>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-foot" class="modal-foot"></div>
+      </div>
+    </div>
+
+    <div id="fatal" class="screen hidden">
+      <div class="center-col panel">
+        <h2>Something went wrong</h2>
+        <p id="fatal-text" class="muted">The game hit an unexpected error.</p>
+        <button class="btn primary" onclick="location.reload()">Reload Game</button>
+      </div>
+    </div>
+  </div>
+  <div id="toasts"></div>
+</div>
+<noscript><p style="padding:2rem;color:#fff">The Fight of Tanks needs JavaScript. Please enable it and reload.</p></noscript>
+
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/render.js"></script>
+<script src="js/player.js"></script>
+<script src="js/enemy.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
